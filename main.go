@@ -3,10 +3,11 @@ package main
 import (
 	"bufio"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"strings"
+
+	"golang.org/x/net/html"
 )
 
 func main() {
@@ -27,29 +28,42 @@ func main() {
 			continue
 		}
 
-		fetch(input)
+		fetchAndParse(input)
 	}
 }
 
-func fetch(rawUrl string) {
+func fetchAndParse(rawUrl string) {
 	if !strings.HasPrefix(rawUrl, "http://") && !strings.HasPrefix(rawUrl, "https://") {
 		rawUrl = "https://" + rawUrl
 	}
 
-	fmt.Printf("Fetching %s...\n", rawUrl)
-
 	resp, err := http.Get(rawUrl)
 	if err != nil {
-		fmt.Printf("Error fetching URL: %v\n", err)
+		fmt.Printf("Error: %v\n", err)
 		return
 	}
 	defer resp.Body.Close()
 
-	body, err := io.ReadAll(resp.Body)
+	doc, err := html.Parse(resp.Body)
 	if err != nil {
-		fmt.Printf("Error reading response: %v\n", err)
+		fmt.Printf("Error parsing HTML: %v\n", err)
 		return
 	}
 
-	fmt.Println(string(body))
+	fmt.Println(strings.Repeat("-", 50))
+	extractText(doc)
+	fmt.Println("\n" + strings.Repeat("-", 50))
+}
+
+func extractText(n *html.Node) {
+	if n.Type == html.TextNode {
+		text := strings.TrimSpace(n.Data)
+		if text != "" {
+			fmt.Print(text + " ")
+		}
+	}
+
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		extractText(c)
+	}
 }
