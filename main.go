@@ -3,14 +3,14 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"strings"
 )
 
 func main() {
 	fmt.Println("Welcome to Go Text Browser!")
-	fmt.Println("Type a URL (e.g., example.com) and press Enter. Type 'quit' to exit.")
-
 	scanner := bufio.NewScanner(os.Stdin)
 
 	for {
@@ -27,6 +27,29 @@ func main() {
 			continue
 		}
 
-		fmt.Printf("You want to visit: %s\n", input)
+		fetch(input)
 	}
+}
+
+func fetch(rawUrl string) {
+	if !strings.HasPrefix(rawUrl, "http://") && !strings.HasPrefix(rawUrl, "https://") {
+		rawUrl = "https://" + rawUrl
+	}
+
+	fmt.Printf("Fetching %s...\n", rawUrl)
+
+	resp, err := http.Get(rawUrl)
+	if err != nil {
+		fmt.Printf("Error fetching URL: %v\n", err)
+		return
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		fmt.Printf("Error reading response: %v\n", err)
+		return
+	}
+
+	fmt.Println(string(body))
 }
