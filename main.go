@@ -56,14 +56,29 @@ func fetchAndParse(rawUrl string) {
 }
 
 func extractText(n *html.Node) {
+	if n.Type == html.ElementNode {
+		switch n.Data {
+		case "script", "style", "head", "noscript", "meta", "link":
+			return
+		}
+	}
+
 	if n.Type == html.TextNode {
 		text := strings.TrimSpace(n.Data)
 		if text != "" {
-			fmt.Print(text + " ")
+			fields := strings.Fields(text)
+			fmt.Print(strings.Join(fields, " ") + " ")
 		}
 	}
 
 	for c := n.FirstChild; c != nil; c = c.NextSibling {
 		extractText(c)
+	}
+
+	if n.Type == html.ElementNode {
+		switch n.Data {
+		case "p", "br", "h1", "h2", "h3", "h4", "h5", "h6", "li", "div":
+			fmt.Println()
+		}
 	}
 }
